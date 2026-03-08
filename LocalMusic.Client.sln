@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36414.22 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LocalMusic.Client", "LocalMusic.Client\LocalMusic.Client.csproj", "{528321F9-0825-4B29-99F4-6755E492E6D0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LocalMusic.Server", "LocalMusic.Server\LocalMusic.Server.csproj", "{70329E7E-C8D2-42A1-98CF-71E7BB990064}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{528321F9-0825-4B29-99F4-6755E492E6D0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{528321F9-0825-4B29-99F4-6755E492E6D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{528321F9-0825-4B29-99F4-6755E492E6D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{528321F9-0825-4B29-99F4-6755E492E6D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {024DE89C-A51B-4B5A-B1B4-1D72B12BF2CC}
+	EndGlobalSection
+EndGlobal

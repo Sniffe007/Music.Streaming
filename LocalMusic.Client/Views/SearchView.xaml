@@ -1,0 +1,89 @@
+﻿<UserControl x:Class="LocalMusic.Client.Views.SearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:LocalMusic.Client.Converters">
+
+    <UserControl.Resources>
+        <converters:ByteArrayToImageConverter x:Key="ByteArrayToImageConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Поиск"
+                   FontSize="28"
+                   Foreground="{StaticResource PrimaryTextBrush}"/>
+
+        <TextBox x:Name="SearchTextBox"
+                 Grid.Row="1"
+                 Height="35"
+                 Margin="0,10,0,0"
+                 FontSize="16"
+                 TextChanged="SearchTextBox_TextChanged"/>
+
+        <ListView x:Name="ResultsListView"
+                  Grid.Row="2"
+                  Margin="0,10,0,0"
+                  Background="Transparent"
+                  BorderThickness="0">
+
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="10"
+                            Margin="0,0,0,10"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushColor}"
+                            BorderThickness="1"
+                            CornerRadius="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="56"
+                                    Height="56"
+                                    CornerRadius="8"
+                                    ClipToBounds="True"
+                                    Background="#E5E5E5"
+                                    VerticalAlignment="Center">
+                                <Image Source="{Binding CoverImage, Converter={StaticResource ByteArrayToImageConverter}}"
+                                       Stretch="UniformToFill"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1"
+                                        Margin="14,0,0,0"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
+
+                                <TextBlock Margin="0,5,0,0"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding Artist}"/>
+                                    <Run Text=" • "/>
+                                    <Run Text="{Binding Album}"/>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="2"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       FontSize="14"
+                                       Text="{Binding DurationSeconds}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

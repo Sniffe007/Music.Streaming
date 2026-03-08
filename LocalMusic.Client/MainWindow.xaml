@@ -1,0 +1,228 @@
+﻿<Window x:Class="LocalMusic.Client.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:LocalMusic.Client"
+        mc:Ignorable="d"
+        Title="LocalMusic"
+        Height="500"
+        Width="900"
+        Background="{StaticResource AppBackgroundBrush}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Row="0"
+                Grid.RowSpan="3"
+                Grid.Column="0"
+                Background="{StaticResource SurfaceSecondaryBrush}"
+                BorderBrush="{StaticResource BorderBrushColor}"
+                BorderThickness="0,0,1,0"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="RoxPi"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource PrimaryTextBrush}"
+                           Margin="0,0,0,24"/>
+
+                <Button x:Name="LibraryButton"
+                        Content="Библиотека"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="LibraryButton_Click"/>
+
+                <Button x:Name="PlayListsButton"
+                        Content="Плейлисты"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="PlayListsButton_Click"/>
+
+                <Button x:Name="TopMonthButton"
+                        Content="Топ месяца"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="TopMonthButton_Click"/>
+
+                <Button x:Name="SearchButton"
+                        Content="Поиск"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="SearchButton_Click"/>
+
+                <Button x:Name="OnlineButton"
+                        Content="Онлайн"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="OnlineButton_Click"/>
+            </StackPanel>
+        </Border>
+
+        <ContentControl x:Name="MainContentControl"
+                        Grid.Row="0"
+                        Grid.RowSpan="2"
+                        Grid.Column="1"/>
+
+        <Border Grid.Row="2"
+                Grid.Column="1"
+                Margin="10,0,10,10"
+                Padding="10"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushColor}"
+                BorderThickness="1"
+                CornerRadius="10">
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Border Width="56"
+                                Height="56"
+                                CornerRadius="8"
+                                Background="{StaticResource SurfaceSecondaryBrush}">
+                            <Image x:Name="CurrentTrackCoverImage"
+                                   Stretch="UniformToFill"/>
+                        </Border>
+
+                        <StackPanel Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                            <TextBlock x:Name="CurrentTrackTitleTextBlock"
+                                       Text="Сейчас ничего не играет"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
+
+                            <TextBlock x:Name="CurrentTrackArtistTextBlock"
+                                       Text="Исполнитель: —"
+                                       Margin="0,5,0,0"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                        <Button x:Name="ShuffleButon"
+                                Content="🔀"
+                                Width="40"
+                                Height="40"
+                                Margin="4"
+                                Style="{StaticResource TrackCardButtonStyle}"
+                                Click="ShuffleButton_Click"/>
+                        
+                        <Button x:Name="RepeatButton"
+                                Content="🔁"
+                                 Width="40"
+                                Height="40"
+                                Margin="4"
+                                Style="{StaticResource TrackCardButtonStyle}"
+                                Click="RepeatButton_Click"/>
+
+
+                        <Button Content="⏮"
+                                Width="40"
+                                Height="40"
+                                Margin="4"
+                                Style="{StaticResource TrackCardButtonStyle}"
+                                Click="PreviousTrackButton_Click"/>
+
+                        <Button Content="▶"
+                                Width="52"
+                                Height="52"
+                                Margin="4"
+                                Click="PlayButton_Click"
+                                Style="{StaticResource TrackCardButtonStyle}"/>
+
+                        <Button Content="⏸"
+                                Width="40"
+                                Height="40"
+                                Margin="4"
+                                Click="PauseButton_Click"
+                                Style="{StaticResource TrackCardButtonStyle}"/>
+
+                        <Button Content="⏹"
+                                Width="40"
+                                Height="40"
+                                Margin="4"
+                                Click="StopButton_Click"
+                                Style="{StaticResource TrackCardButtonStyle}"/>
+
+                        <Button Content="⏭"
+                                Width="40"
+                                Height="40"
+                                Margin="4"
+                                Style="{StaticResource TrackCardButtonStyle}"
+                                Click="NextTrackButton_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="🔊"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,6,0"
+                                   Foreground="White"/>
+                                       
+                        <Slider x:Name="VolumeSlider"
+                                Width="100"
+                                Minimum="0"
+                                Maximum="1"
+                                Value="0.5"
+                                ValueChanged="VolumeSlider_ValueChanged"/>
+
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1"
+                      Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="CurrentPositionTextBlock"
+                               Text="0:00"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+
+                    <Slider x:Name="ProgressSlider"
+                            Grid.Column="1"
+                            Minimum="0"
+                            Maximum="1"
+                            Value="0"
+                            PreviewMouseLeftButtonDown="ProgressSlider_PreviewMouseLeftButtonDown"
+                            PreviewMouseLeftButtonUp="ProgressSlider_PreviewMouseLeftButtonUp"/>
+
+                    <TextBlock x:Name="TotalDurationTextBlock"
+                               Grid.Column="2"
+                               Text="0:00"
+                               VerticalAlignment="Center"
+                               Margin="10,0,0,0"
+                               Foreground="{StaticResource SecondaryTextBrush}"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

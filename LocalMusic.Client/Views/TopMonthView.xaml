@@ -1,0 +1,11 @@
+﻿<UserControl x:Class="LocalMusic.Client.Views.TopMonthView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <TextBlock Text="Топ месяцв"
+                       FontSize="28"
+                       Margin="10"
+                       Foreground="{StaticResource PrimaryTextBrush}"/>
+    </Grid>
+</UserControl>

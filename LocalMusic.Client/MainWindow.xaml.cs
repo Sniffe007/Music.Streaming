@@ -1,0 +1,194 @@
+﻿using System;
+using System.Windows;
+using LocalMusic.Client.Models;
+using LocalMusic.Client.Views;
+using System.IO;
+using System.Windows.Media.Imaging;
+using LocalMusic.Client.Services;
+
+
+namespace LocalMusic.Client
+{
+    public partial class MainWindow : Window
+    {
+        private readonly LibraryView _libraryView;
+
+        private readonly PlaylistsView _playlistsView = new PlaylistsView();
+        private readonly TopMonthView _topMonthView = new TopMonthView();
+        private readonly SearchView _searchView;
+        private readonly OnlineView _onlineView = new OnlineView();
+        private readonly LibraryStateService _libraryStateService = new LibraryStateService();
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            MainContentControl.Content = _libraryView;
+
+            _libraryView = new LibraryView(_libraryStateService);
+            _searchView = new SearchView(_libraryStateService);
+
+            _libraryView.SelectedTrackChanged += OnSelectedTrackChanged;
+            _libraryView.PlaybackInfoChanged += OnPlaybackInfoChanged;
+            _libraryView.ProgressChanged += OnProgressChanged;
+
+            MainContentControl.Content = _libraryView;
+            SetActiveSidebarButton(LibraryButton);
+        }
+
+        private void OnSelectedTrackChanged(Track? track)
+        {
+            if (track == null)
+            {
+                CurrentTrackTitleTextBlock.Text = "Сейчас ничего не играет";
+                CurrentTrackArtistTextBlock.Text = "Исполнитель: —";
+                return;
+            }
+
+            CurrentTrackTitleTextBlock.Text = track.Title;
+            CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
+            CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
+            
+        }
+
+        private void OnPlaybackInfoChanged(string title, string artist)
+        {
+            CurrentTrackTitleTextBlock.Text = title;
+            CurrentTrackArtistTextBlock.Text = artist;
+        }
+
+        private void OnProgressChanged(double currentSeconds, double totalSeconds)
+        {
+            ProgressSlider.Maximum = totalSeconds <= 0 ? 1 : totalSeconds;
+            ProgressSlider.Value = currentSeconds;
+
+            CurrentPositionTextBlock.Text = FormatTime(currentSeconds);
+            TotalDurationTextBlock.Text = FormatTime(totalSeconds);
+        }
+
+        private string FormatTime(double seconds)
+        {
+            var time = TimeSpan.FromSeconds(seconds);
+            return $"{(int)time.TotalMinutes}:{time.Seconds:D2}";
+        }
+
+        private void PlayButton_Click(object sender, RoutedEventArgs e)
+        {
+            _libraryView.Play();
+        }
+
+        private void PauseButton_Click(object sender, RoutedEventArgs e)
+        {
+            _libraryView.Pause();
+        }
+
+        private void StopButton_Click(object sender, RoutedEventArgs e)
+        {
+            _libraryView.Stop();
+        }
+
+        private void ProgressSlider_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+        }
+
+        private void ProgressSlider_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            _libraryView.Seek(ProgressSlider.Value);
+        }
+        private void LibraryButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainContentControl.Content = _libraryView;
+            SetActiveSidebarButton(LibraryButton);
+        }
+        private void PlayListsButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainContentControl.Content = _playlistsView;
+            SetActiveSidebarButton(PlayListsButton);
+        }
+        private void TopMonthButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainContentControl.Content = _topMonthView;
+            SetActiveSidebarButton(TopMonthButton);
+
+        }
+        private void SearchButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainContentControl.Content = _searchView;
+            SetActiveSidebarButton(SearchButton);
+        }
+        private void OnlineButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainContentControl.Content = _onlineView;
+            SetActiveSidebarButton(OnlineButton);
+        }
+        private void ResetSidebarButtons()
+        {
+            LibraryButton.Background = System.Windows.Media.Brushes.Transparent;
+            PlayListsButton.Background = System.Windows.Media.Brushes.Transparent;
+            TopMonthButton.Background = System.Windows.Media.Brushes.Transparent;
+            SearchButton.Background = System.Windows.Media.Brushes.Transparent;
+            OnlineButton.Background = System.Windows.Media.Brushes.Transparent;
+        }
+        private void SetActiveSidebarButton(System.Windows.Controls.Button button)
+        {
+            ResetSidebarButtons();
+
+            button.Background = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
+        }
+        private BitmapImage? CreateImage(byte[]? imageBytes)
+        {
+            if (imageBytes == null || imageBytes.Length == 0)
+            {
+                return null;
+            }
+
+            using var stream = new MemoryStream(imageBytes);
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+      
+        private void PreviousTrackButton_Click(object sender, RoutedEventArgs e)
+        {
+            _libraryView.PreviousTrack();
+        }
+        private void NextTrackButton_Click(object sender, RoutedEventArgs e)
+        {
+            _libraryView.NextTrack();
+        }
+        private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_libraryView == null)
+            {
+                return;
+            }
+            _libraryView.SetVolume(e.NewValue);
+        }
+        private void ShuffleButton_Click(object sender, RoutedEventArgs e) { 
+        bool isEnabled = _libraryView.ToggleShuffle();
+            if (isEnabled) {
+                ShuffleButon.Background = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
+            }
+            else
+            {
+                ShuffleButon.Background = System.Windows.Media.Brushes.Transparent;
+            }
+        }
+        private void RepeatButton_Click(Object sender, RoutedEventArgs e) 
+        {
+            bool isEnabled = _libraryView.ToggleRepeat();
+            if (isEnabled) {
+                RepeatButton.Background = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
+            }
+            else
+            {
+                RepeatButton.Background = System.Windows.Media.Brushes.Transparent;
+            }
+        }
+    }
+    
+}
