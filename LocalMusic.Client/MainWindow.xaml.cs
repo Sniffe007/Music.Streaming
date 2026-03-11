@@ -5,6 +5,7 @@ using LocalMusic.Client.Views;
 using System.IO;
 using System.Windows.Media.Imaging;
 using LocalMusic.Client.Services;
+using System.Linq;
 
 
 namespace LocalMusic.Client
@@ -18,6 +19,10 @@ namespace LocalMusic.Client
         private readonly SearchView _searchView;
         private readonly OnlineView _onlineView = new OnlineView();
         private readonly LibraryStateService _libraryStateService = new LibraryStateService();
+
+        private readonly PlaylistService _playlistService = new PlaylistService();
+
+        private PlaylistDetailsView? _currentPlaylistDetailsView;
         public MainWindow()
         {
             InitializeComponent();
@@ -30,6 +35,8 @@ namespace LocalMusic.Client
             _libraryView.SelectedTrackChanged += OnSelectedTrackChanged;
             _libraryView.PlaybackInfoChanged += OnPlaybackInfoChanged;
             _libraryView.ProgressChanged += OnProgressChanged;
+
+            _playlistsView.PlaylistOpened += OnPlaylistOpend;
 
             MainContentControl.Content = _libraryView;
             SetActiveSidebarButton(LibraryButton);
@@ -73,7 +80,33 @@ namespace LocalMusic.Client
 
         private void PlayButton_Click(object sender, RoutedEventArgs e)
         {
-            _libraryView.Play();
+            if (MainContentControl.Content is PlaylistDetailsView playlistView)
+            {
+                var selectedTrack = playlistView.getSelectedTrack();
+
+                if (selectedTrack == null)
+                {
+                    System.Windows.MessageBox.Show("Сначала выберите трек в плейлисте.");
+                    return;
+                }
+
+                _libraryView.PlayTrack(selectedTrack);
+                return;
+            }
+
+            if (MainContentControl.Content is LibraryView)
+            {
+                var selectedTrack = _libraryView.GetSelectedTrack();
+
+                if (selectedTrack == null)
+                {
+                    System.Windows.MessageBox.Show("Сначала выберите трек в библиотеке.");
+                    return;
+                }
+
+                _libraryView.PlayTrack(selectedTrack);
+                return;
+            }
         }
 
         private void PauseButton_Click(object sender, RoutedEventArgs e)
@@ -96,11 +129,13 @@ namespace LocalMusic.Client
         }
         private void LibraryButton_Click(object sender, RoutedEventArgs e)
         {
+            _currentPlaylistDetailsView = null;
             MainContentControl.Content = _libraryView;
             SetActiveSidebarButton(LibraryButton);
         }
         private void PlayListsButton_Click(object sender, RoutedEventArgs e)
         {
+            _playlistsView.RefreshPlaylists();
             MainContentControl.Content = _playlistsView;
             SetActiveSidebarButton(PlayListsButton);
         }
@@ -151,13 +186,39 @@ namespace LocalMusic.Client
             image.Freeze();
             return image;
         }
-      
+
         private void PreviousTrackButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is PlaylistDetailsView playlistView)
+            {
+                playlistView.SelectPreviousTrack();
+
+                var selectedTrack = playlistView.getSelectedTrack();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayTrack(selectedTrack);
+                }
+
+                return;
+            }
+
             _libraryView.PreviousTrack();
         }
         private void NextTrackButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is PlaylistDetailsView playlistView)
+            {
+                playlistView.SelectNextTrack();
+
+                var selectedTrack = playlistView.getSelectedTrack();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayTrack(selectedTrack);
+                }
+
+                return;
+            }
+
             _libraryView.NextTrack();
         }
         private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -188,6 +249,44 @@ namespace LocalMusic.Client
             {
                 RepeatButton.Background = System.Windows.Media.Brushes.Transparent;
             }
+        }
+        private void OnPlaylistOpend(Playlist playlist)
+        {
+            var playlists = _playlistService.LoadPlaylists();
+            var freshPlaylist = playlists.FirstOrDefault(p => p.Name == playlist.Name);
+
+            if (freshPlaylist == null)
+            {
+                System.Windows.MessageBox.Show("Плейлист не найден.");
+                return;
+            }
+
+            var allTracks = _libraryStateService.Tracks.ToList();
+
+            _currentPlaylistDetailsView = new PlaylistDetailsView(freshPlaylist, allTracks);
+            _currentPlaylistDetailsView.SelectedTrackChanged += OnPlaylistTrackSelected;
+            _currentPlaylistDetailsView.BackRequested += OnPlaylistBackRequested;
+            MainContentControl.Content = _currentPlaylistDetailsView;
+
+        }
+        private void OnPlaylistBackRequested()
+        {
+            _currentPlaylistDetailsView = null;
+            _playlistsView.RefreshPlaylists();
+            MainContentControl.Content = _playlistsView;
+        }
+        private void OnPlaylistTrackSelected(Track? track)
+        {
+            if (track == null)
+            {
+                CurrentTrackTitleTextBlock.Text="Сейчас ничего не играет";
+                CurrentTrackArtistTextBlock.Text="Исполнитель: —";
+                CurrentTrackCoverImage.Source = null;
+                return;
+            }
+            CurrentTrackTitleTextBlock.Text = track.Title;
+            CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
+            CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
         }
     }
     

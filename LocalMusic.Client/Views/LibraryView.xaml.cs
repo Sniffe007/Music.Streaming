@@ -343,22 +343,100 @@ namespace LocalMusic.Client.Views
         }
         private void AddToPlaylistButton_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is FrameworkElement element && element.DataContext is Track track)
+            if (sender is not FrameworkElement element || element.DataContext is not Track track)
             {
-                var playlists = _playlistService.LoadPlaylists();
-                if(playlists.Count == 0)
-                {
-                    System.Windows.MessageBox.Show("Сначала создайте плейлист");
-                    return;
-                }
-                var playlist = playlists[0];
-                if (!playlist.TrackPaths.Contains(track.FilePath))
-                {
-                    playlist.TrackPaths.Add(track.FilePath);    
-                }
-                _playlistService.SavePlaylists(playlists);
-                System.Windows.MessageBox.Show($"Трек добавлен в плейлист \"{playlist.Name}\"");
+                return;
             }
+
+            var playlists = _playlistService.LoadPlaylists();
+
+            if (playlists.Count == 0)
+            {
+                System.Windows.MessageBox.Show("Сначала создайте плейлист.");
+                return;
+            }
+
+            var dialog = new PlaylistPickerDialog(playlists)
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            bool? result = dialog.ShowDialog();
+
+            if (result != true || dialog.SelectedPlaylist == null)
+            {
+                return;
+            }
+
+            var selectedPlaylist = dialog.SelectedPlaylist;
+
+            if (!selectedPlaylist.TrackPaths.Contains(track.FilePath))
+            {
+                selectedPlaylist.TrackPaths.Add(track.FilePath);
+                _playlistService.SavePlaylists(playlists);
+                System.Windows.MessageBox.Show($"Трек добавлен в плейлист \"{selectedPlaylist.Name}\"");
+            }
+            else
+            {
+                System.Windows.MessageBox.Show("Этот трек уже есть в выбранном плейлисте.");
+            }
+        }
+        public void PlayTrack(Track track)
+        {
+            _selectedTrack = track;
+            Play();
+        }
+        public Track? GetSelectedTrack()
+        {
+            return TracksListView.SelectedItem as Track;
+        }
+        private void AddSelectedToPlaylistButton_Click(object sender, RoutedEventArgs e)
+        {
+            var selectedTracks = TracksListView.SelectedItems
+                .OfType<Track>()
+                .ToList();
+
+            if (selectedTracks.Count == 0)
+            {
+                System.Windows.MessageBox.Show("Сначала выберите один или несколько треков.");
+                return;
+            }
+
+            var playlists = _playlistService.LoadPlaylists();
+
+            if (playlists.Count == 0)
+            {
+                System.Windows.MessageBox.Show("Сначала создайте плейлист.");
+                return;
+            }
+
+            var dialog = new PlaylistPickerDialog(playlists)
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            bool? result = dialog.ShowDialog();
+
+            if (result != true || dialog.SelectedPlaylist == null)
+            {
+                return;
+            }
+
+            var selectedPlaylist = dialog.SelectedPlaylist;
+            int addedCount = 0;
+
+            foreach (var track in selectedTracks)
+            {
+                if (!selectedPlaylist.TrackPaths.Contains(track.FilePath))
+                {
+                    selectedPlaylist.TrackPaths.Add(track.FilePath);
+                    addedCount++;
+                }
+            }
+
+            _playlistService.SavePlaylists(playlists);
+
+            System.Windows.MessageBox.Show($"Добавлено треков: {addedCount}");
         }
     }
 }

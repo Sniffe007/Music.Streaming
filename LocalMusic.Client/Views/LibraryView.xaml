@@ -21,8 +21,8 @@
                        FontSize="28"
                        VerticalAlignment="Center"
                        DockPanel.Dock="Left"
-                       Foreground="{StaticResource PrimaryTextBrush}"/>
-
+                       Foreground="{StaticResource PrimaryTextBrush}" Cursor=""/>
+            
             <Button x:Name="SelectFolderButton"
                     Content="Выбрать папку"
                     Style="{StaticResource PrimaryButtonStyle}"
@@ -32,10 +32,11 @@
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
                     Padding="10,4"
-                    Click="SelectFolderButton_Click"/>
+                    Click="SelectFolderButton_Click" Cursor="Hand"/>
         </DockPanel>
 
         <ListView x:Name="TracksListView"
+                  SelectionMode="Extended"
                   Grid.Row="1"
                   Margin="10,0,10,10"
                   SelectionChanged="TracksListView_SelectionChanged"

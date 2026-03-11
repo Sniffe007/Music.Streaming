@@ -1,0 +1,145 @@
+﻿<UserControl x:Class="LocalMusic.Client.Views.PlaylistDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:LocalMusic.Client.Converters">
+
+    <UserControl.Resources>
+        <converters:ByteArrayToImageConverter x:Key="ByteArrayToImageConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Button Content="← Назад"
+               Width="120"
+                Height="36"
+                Click="BackButton_Click"
+                Style="{StaticResource SidebarButtonStyle}"/>
+        <Button Content="Удалить выбранное"
+               Width="170"
+                Height="36"
+                Margin="0,0,300,0"
+                Background="White"
+                Padding ="10,4"
+                Style="{StaticResource PrimaryButtonStyle}"
+                Click="RemoveSelectedTracksButton_Click" Cursor="Hand"/>
+        <Button Content="Добавить треки"
+        Width="150"
+        Height="36"
+        Margin="0,0,650,0"
+                Padding="10,4"
+        Style="{StaticResource PrimaryButtonStyle}"
+        Click="AddTracksButton_Click"/>
+        
+
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,20">
+            
+            <Grid Width="120"
+                  Height="120">
+                <Border x:Name="PlaylistCoverBorder"
+                        CornerRadius="12"
+                        Background="{StaticResource SurfaceBrush}"
+                        BorderBrush="{StaticResource BorderBrushColor}"
+                        BorderThickness="1" Cursor=""/>
+                <Image x:Name="PlaylistCoverImage"
+                       Stretch="UniformToFill"/>
+                <TextBlock x:Name="PlaylistCoverPlaceholderText"
+                                Text="♫"
+                                FontSize="40"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{StaticResource SecondaryTextBrush}" Cursor=""/>
+            </Grid>
+
+            <StackPanel Margin="20,10,0,0"
+                        VerticalAlignment="Center">
+                <TextBlock x:Name="PlaylistNameTextBlock"
+                           Text="Плейлист"
+                           FontSize="30"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource PrimaryTextBrush}"/>
+
+                <TextBlock x:Name="PlaylistInfoTextBlock"
+                           Text="Треков: 0"
+                           Margin="0,10,0,0"
+                           Foreground="{StaticResource SecondaryTextBrush}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <ListView x:Name="TracksListView"
+                  Grid.Row="2"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  SelectionChanged="TracksListView_SelectionChanged"
+                  SelectionMode="Extended">
+
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="10"
+                            Margin="0,0,0,10"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushColor}"
+                            BorderThickness="1"
+                            CornerRadius="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="56"
+                                    Height="56"
+                                    CornerRadius="8"
+                                    ClipToBounds="True"
+                                    Background="#E5E5E5"
+                                    VerticalAlignment="Center">
+                                <Image Source="{Binding CoverImage, Converter={StaticResource ByteArrayToImageConverter}}"
+                                       Stretch="UniformToFill"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1"
+                                        Margin="14,0,0,0"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
+
+                                <TextBlock Margin="0,5,0,0"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding Artist}"/>
+                                    <Run Text=" • "/>
+                                    <Run Text="{Binding Album}"/>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="2"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       FontSize="14"
+                                       Text="{Binding DurationSeconds}"/>
+                            <Button Grid.Column="3"
+                                    Content="🗑"
+                                    Width="30"
+                                    Height="30"
+                                    Margin="12,0,0,0"
+                                    Style="{StaticResource TrackCardButtonStyle}"
+                                    Click="RemoveTrackButton_Click"/> 
+
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

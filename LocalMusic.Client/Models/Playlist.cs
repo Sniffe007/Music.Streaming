@@ -10,5 +10,9 @@ namespace LocalMusic.Client.Models
     {
         public string Name {  get; set; } = string.Empty;
         public List<string> TrackPaths { get; set; } = new List<string>();
+
+        public string? CoverImagePath { get; set; }
+
+        public byte[] CoverImage { get; set; }
     }
 }
