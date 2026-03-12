@@ -77,7 +77,7 @@
                                     Content="➕"
                                     Width="36"
                                     Height="36"
-                                    Margin="10,0,0,0"
+                                    Margin="20,0,0,0"
                                     Style="{StaticResource TrackCardButtonStyle}"
                                     Click="AddToPlaylistButton_Click"/>
 
@@ -122,10 +122,22 @@
                             VerticalAlignment="Center"
                             Margin="12,0,0,0">
                                 <Button Content="♥"
-                            Style="{StaticResource TrackCardButtonStyle}"/>
+                                        Margin="0,0,10,0"
+                                        Click="LikeTrackButton_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource TrackCardButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLiked}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
 
                                 <Button Content="⋮"
-                            Style="{StaticResource TrackCardButtonStyle}"/>
+                                        Margin="0,0,0,0"
+                                Style="{StaticResource TrackCardButtonStyle}"/>
                             </StackPanel>
                         </Grid>
                     </Border>

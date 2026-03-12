@@ -40,6 +40,10 @@
                         Content="Библиотека"
                         Style="{StaticResource SidebarButtonStyle}"
                         Click="LibraryButton_Click"/>
+                <Button x:Name="FavoritesButton"
+                        Content="Любимые"
+                        Style="{StaticResource SidebarButtonStyle}"
+                        Click="FavoritesButton_Click"/>
 
                 <Button x:Name="PlayListsButton"
                         Content="Плейлисты"

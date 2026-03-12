@@ -17,5 +17,9 @@
         public byte[]? CoverImage { get; set; }
 
         public bool IsPlaying {  get; set; }
+
+        public bool IsLiked { get; set; }
+
+        public int PlayCount {  get; set; }
     }
 }

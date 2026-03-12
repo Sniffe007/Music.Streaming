@@ -22,6 +22,7 @@ namespace LocalMusic.Client.Views
         private readonly MediaPlayer _player = new MediaPlayer();
         private readonly DispatcherTimer _playbackTimer = new DispatcherTimer();
         private readonly LibraryStateService _libraryStateService;
+        private readonly LikedTracksService _likedTracksService = new LikedTracksService();
 
         public event Action<Track?>? SelectedTrackChanged;
         public event Action<string, string>? PlaybackInfoChanged;
@@ -33,6 +34,9 @@ namespace LocalMusic.Client.Views
         private bool _isReapeatEnabled;
 
         private readonly PlaylistService _playlistService = new PlaylistService();
+        private readonly AppSettingsService _appSettingsService = new AppSettingsService();
+
+        private readonly TrackStatsService _trackStatsService = new TrackStatsService();
 
         public LibraryView(LibraryStateService libraryStateService)
         {
@@ -40,13 +44,63 @@ namespace LocalMusic.Client.Views
 
             _libraryStateService = libraryStateService;
 
-            var tracks = _libraryService.GetTracks();
-            TracksListView.ItemsSource = tracks;
-            _libraryStateService.SetTracks(tracks);
+            var settings = _appSettingsService.LoadSettings();
+
+            if (!string.IsNullOrWhiteSpace(settings.MusicFolderPath) &&
+                Directory.Exists(settings.MusicFolderPath))
+            {
+                var tracks = _libraryService.LoadTracksFromFolder(settings.MusicFolderPath);
+
+                var stats = _trackStatsService.LoadStats();
+                foreach(var track in tracks)
+                {
+                    if (stats.ContainsKey(track.FilePath))
+                    {
+                        track.PlayCount = stats[track.FilePath];
+                    }
+                }
+
+                var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
+
+                foreach (var track in tracks)
+                {
+                    track.IsLiked = likedTrackPaths.Contains(track.FilePath);
+                }
+
+                TracksListView.ItemsSource = tracks;
+                _libraryStateService.SetTracks(tracks);
+            }
+            else
+            {
+                var tracks = _libraryService.GetTracks();
+                var stats = _trackStatsService.LoadStats();
+                foreach (var track in tracks)
+                {
+                    if (stats.ContainsKey(track.FilePath))
+                    {
+                        track.PlayCount = stats[track.FilePath];
+                    }
+                }
+                var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
+
+                foreach (var track in tracks)
+                {
+                    track.IsLiked = likedTrackPaths.Contains(track.FilePath);
+                }
+
+                TracksListView.ItemsSource = tracks;
+                _libraryStateService.SetTracks(tracks);
+            }
 
             _playbackTimer.Interval = TimeSpan.FromMilliseconds(500);
             _playbackTimer.Tick += PlaybackTimer_Tick;
             _player.MediaEnded += Player_MediaEnded;
+
+            _playbackTimer.Interval = TimeSpan.FromMilliseconds(500);
+            _playbackTimer.Tick += PlaybackTimer_Tick;
+            _player.MediaEnded += Player_MediaEnded;
+
+           
         }
 
         private void TracksListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -67,8 +121,19 @@ namespace LocalMusic.Client.Views
             {
                 return;
             }
+            _appSettingsService.SaveSettings(new AppSettings
+            {
+                MusicFolderPath = dialog.SelectedPath,
+            });
 
             var tracks = _libraryService.LoadTracksFromFolder(dialog.SelectedPath);
+            var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
+
+            foreach (var track in tracks) 
+            {
+             track.IsLiked = likedTrackPaths.Contains(track.FilePath);
+            }
+
             TracksListView.ItemsSource = tracks;
             _libraryStateService.SetTracks(tracks);
 
@@ -124,6 +189,9 @@ namespace LocalMusic.Client.Views
 
             _player.Open(new Uri(_selectedTrack.FilePath));
             _player.Play();
+
+            _trackStatsService.IncrementPlayCount(_selectedTrack.FilePath);
+
             _playbackTimer.Start();
 
             _currentTrack = _selectedTrack;
@@ -437,6 +505,30 @@ namespace LocalMusic.Client.Views
             _playlistService.SavePlaylists(playlists);
 
             System.Windows.MessageBox.Show($"Добавлено треков: {addedCount}");
+        }
+        private void LikeTrackButton_Click(object sender, RoutedEventArgs e) 
+        {
+        e.Handled = true;
+            if(sender is not FrameworkElement element || element.DataContext is not Track track)
+            {
+                return;
+            }
+            var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
+            if(track.IsLiked)
+            {
+                track.IsLiked = false;
+                likedTrackPaths.Remove(track.FilePath);
+            }
+            else
+            {
+                track.IsLiked=true;
+                if(!likedTrackPaths.Contains(track.FilePath))
+                {
+                    likedTrackPaths.Add(track.FilePath) ;
+                }
+            }
+            _likedTracksService.SaveLikedTrackPaths(likedTrackPaths);
+            TracksListView.Items.Refresh();
         }
     }
 }

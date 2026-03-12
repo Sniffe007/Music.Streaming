@@ -15,7 +15,7 @@ namespace LocalMusic.Client
         private readonly LibraryView _libraryView;
 
         private readonly PlaylistsView _playlistsView = new PlaylistsView();
-        private readonly TopMonthView _topMonthView = new TopMonthView();
+        private readonly TopMonthView _topMonthView;
         private readonly SearchView _searchView;
         private readonly OnlineView _onlineView = new OnlineView();
         private readonly LibraryStateService _libraryStateService = new LibraryStateService();
@@ -23,6 +23,8 @@ namespace LocalMusic.Client
         private readonly PlaylistService _playlistService = new PlaylistService();
 
         private PlaylistDetailsView? _currentPlaylistDetailsView;
+
+        private readonly FavoritesView _favoritesView;
         public MainWindow()
         {
             InitializeComponent();
@@ -31,13 +33,15 @@ namespace LocalMusic.Client
 
             _libraryView = new LibraryView(_libraryStateService);
             _searchView = new SearchView(_libraryStateService);
+            _favoritesView = new FavoritesView(_libraryStateService);
+            _favoritesView.SelectedTrackChanged += OnFavoritesTrackSelected;
 
             _libraryView.SelectedTrackChanged += OnSelectedTrackChanged;
             _libraryView.PlaybackInfoChanged += OnPlaybackInfoChanged;
             _libraryView.ProgressChanged += OnProgressChanged;
 
             _playlistsView.PlaylistOpened += OnPlaylistOpend;
-
+            _topMonthView = new TopMonthView(_libraryStateService);
             MainContentControl.Content = _libraryView;
             SetActiveSidebarButton(LibraryButton);
         }
@@ -80,6 +84,20 @@ namespace LocalMusic.Client
 
         private void PlayButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is FavoritesView favoritesView)
+            {
+                var selectedTrack = favoritesView.GetSelectedTracl();
+
+                if (selectedTrack == null)
+                {
+                    System.Windows.MessageBox.Show("Сначала выберите трек в разделе Любимые.");
+                    return;
+                }
+
+                _libraryView.PlayTrack(selectedTrack);
+                return;
+            }
+
             if (MainContentControl.Content is PlaylistDetailsView playlistView)
             {
                 var selectedTrack = playlistView.getSelectedTrack();
@@ -105,7 +123,6 @@ namespace LocalMusic.Client
                 }
 
                 _libraryView.PlayTrack(selectedTrack);
-                return;
             }
         }
 
@@ -119,9 +136,7 @@ namespace LocalMusic.Client
             _libraryView.Stop();
         }
 
-        private void ProgressSlider_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-        }
+       
 
         private void ProgressSlider_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
@@ -141,9 +156,13 @@ namespace LocalMusic.Client
         }
         private void TopMonthButton_Click(object sender, RoutedEventArgs e)
         {
+            _currentPlaylistDetailsView = null;
+            _topMonthView.RefreshTopTracks();
             MainContentControl.Content = _topMonthView;
             SetActiveSidebarButton(TopMonthButton);
-
+        }
+        private void ProgressSlider_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
         }
         private void SearchButton_Click(object sender, RoutedEventArgs e)
         {
@@ -162,6 +181,7 @@ namespace LocalMusic.Client
             TopMonthButton.Background = System.Windows.Media.Brushes.Transparent;
             SearchButton.Background = System.Windows.Media.Brushes.Transparent;
             OnlineButton.Background = System.Windows.Media.Brushes.Transparent;
+            FavoritesButton.Background = System.Windows.Media.Brushes.Transparent;
         }
         private void SetActiveSidebarButton(System.Windows.Controls.Button button)
         {
@@ -202,6 +222,19 @@ namespace LocalMusic.Client
                 return;
             }
 
+            if (MainContentControl.Content is FavoritesView favoritesView)
+            {
+                favoritesView.SelectPreviousTrack();
+
+                var selectedTrack = favoritesView.GetSelectedTracl();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayTrack(selectedTrack);
+                }
+
+                return;
+            }
+
             _libraryView.PreviousTrack();
         }
         private void NextTrackButton_Click(object sender, RoutedEventArgs e)
@@ -211,6 +244,19 @@ namespace LocalMusic.Client
                 playlistView.SelectNextTrack();
 
                 var selectedTrack = playlistView.getSelectedTrack();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayTrack(selectedTrack);
+                }
+
+                return;
+            }
+
+            if (MainContentControl.Content is FavoritesView favoritesView)
+            {
+                favoritesView.SelectNextTrack();
+
+                var selectedTrack = favoritesView.GetSelectedTracl();
                 if (selectedTrack != null)
                 {
                     _libraryView.PlayTrack(selectedTrack);
@@ -287,6 +333,27 @@ namespace LocalMusic.Client
             CurrentTrackTitleTextBlock.Text = track.Title;
             CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
             CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
+        }
+        private void OnFavoritesTrackSelected(Track? track)
+        {
+            if (track == null)
+            {
+                CurrentTrackTitleTextBlock.Text = "Сейчас ничего не играет";
+                CurrentTrackArtistTextBlock.Text = "Исполнитель: —";
+                CurrentTrackCoverImage.Source = null;
+                return;
+            }
+
+            CurrentTrackTitleTextBlock.Text = track.Title;
+            CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
+            CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
+        }
+        private void FavoritesButton_Click(object sender, RoutedEventArgs e)
+        {
+            _currentPlaylistDetailsView = null;
+            _favoritesView.RefreshFavorites();
+            MainContentControl.Content = _favoritesView;
+            SetActiveSidebarButton(FavoritesButton);
         }
     }
     
