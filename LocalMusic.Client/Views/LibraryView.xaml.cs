@@ -27,6 +27,7 @@ namespace LocalMusic.Client.Views
         public event Action<Track?>? SelectedTrackChanged;
         public event Action<string, string>? PlaybackInfoChanged;
         public event Action<double, double>? ProgressChanged;
+        public event Action? OnlineTrackEnded;
 
         private bool _isShuffleEnabled;
         private readonly Random _random = new Random();
@@ -38,6 +39,13 @@ namespace LocalMusic.Client.Views
 
         private readonly TrackStatsService _trackStatsService = new TrackStatsService();
 
+        private bool _isOnlineTrackPlaying;
+        private double _onlineTrackDurationSeconds;
+        private DateTime _onlinePlaybackStartTime;
+
+        private string _currentOnlinePlaybackUrl = string.Empty;
+        private string _currentOnlineTitle = string.Empty;
+        private string _currentOnlineArtist = string.Empty;
         public LibraryView(LibraryStateService libraryStateService)
         {
             InitializeComponent();
@@ -52,7 +60,7 @@ namespace LocalMusic.Client.Views
                 var tracks = _libraryService.LoadTracksFromFolder(settings.MusicFolderPath);
 
                 var stats = _trackStatsService.LoadStats();
-                foreach(var track in tracks)
+                foreach (var track in tracks)
                 {
                     if (stats.ContainsKey(track.FilePath))
                     {
@@ -99,10 +107,21 @@ namespace LocalMusic.Client.Views
             _playbackTimer.Interval = TimeSpan.FromMilliseconds(500);
             _playbackTimer.Tick += PlaybackTimer_Tick;
             _player.MediaEnded += Player_MediaEnded;
-
+            _player.MediaFailed += Player_MediaFailed;
+            _player.MediaOpened += Player_MediaOpened;
            
+
+
+        }
+        private void Player_MediaOpened(object? sender, EventArgs e)
+        {
+            
         }
 
+        private void Player_MediaFailed(object? sender, ExceptionEventArgs e)
+        {
+            System.Windows.MessageBox.Show($"Ошибка MediaPlayer:\n{e.ErrorException.Message}");
+        }
         private void TracksListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             _selectedTrack = TracksListView.SelectedItem as Track;
@@ -129,9 +148,9 @@ namespace LocalMusic.Client.Views
             var tracks = _libraryService.LoadTracksFromFolder(dialog.SelectedPath);
             var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
 
-            foreach (var track in tracks) 
+            foreach (var track in tracks)
             {
-             track.IsLiked = likedTrackPaths.Contains(track.FilePath);
+                track.IsLiked = likedTrackPaths.Contains(track.FilePath);
             }
 
             TracksListView.ItemsSource = tracks;
@@ -145,6 +164,11 @@ namespace LocalMusic.Client.Views
 
         public void Play()
         {
+            _isOnlineTrackPlaying = false;
+            _currentOnlinePlaybackUrl = string.Empty;
+            _currentOnlineTitle = string.Empty;
+            _currentOnlineArtist = string.Empty;
+            _isOnlineTrackPlaying = false;
             foreach (var track in TracksListView.ItemsSource)
             {
                 if (track is Track t)
@@ -204,22 +228,33 @@ namespace LocalMusic.Client.Views
 
         public void Pause()
         {
-            if (_currentTrack == null)
-            {
-                return;
-            }
-
             _player.Pause();
             _playbackTimer.Stop();
             _isPaused = true;
 
-            PlaybackInfoChanged?.Invoke(
-                $"На паузе: {_currentTrack.Title}",
-                $"Исполнитель: {_currentTrack.Artist}");
+            if (_isOnlineTrackPlaying)
+            {
+                PlaybackInfoChanged?.Invoke(
+                    $"На паузе: {_currentOnlineTitle}",
+                    $"Исполнитель: {_currentOnlineArtist}");
+                return;
+            }
+
+            if (_currentTrack != null)
+            {
+                PlaybackInfoChanged?.Invoke(
+                    $"На паузе: {_currentTrack.Title}",
+                    $"Исполнитель: {_currentTrack.Artist}");
+            }
         }
 
         public void Stop()
         {
+            _currentOnlinePlaybackUrl = string.Empty;
+            _currentOnlineTitle = string.Empty;
+            _currentOnlineArtist = string.Empty;
+            _isOnlineTrackPlaying = false;
+            _onlineTrackDurationSeconds = 0;
             _player.Stop();
             _playbackTimer.Stop();
             _isPaused = false;
@@ -241,7 +276,25 @@ namespace LocalMusic.Client.Views
 
         private void PlaybackTimer_Tick(object? sender, EventArgs e)
         {
-            if (_currentTrack == null || _isDraggingSlider)
+            if (_isDraggingSlider)
+            {
+                return;
+            }
+
+            if (_isOnlineTrackPlaying)
+            {
+                double currentSeconds = (DateTime.Now - _onlinePlaybackStartTime).TotalSeconds;
+
+                if (currentSeconds > _onlineTrackDurationSeconds)
+                {
+                    currentSeconds = _onlineTrackDurationSeconds;
+                }
+
+                ProgressChanged?.Invoke(currentSeconds, _onlineTrackDurationSeconds);
+                return;
+            }
+
+            if (_currentTrack == null)
             {
                 return;
             }
@@ -254,16 +307,19 @@ namespace LocalMusic.Client.Views
                 ProgressChanged?.Invoke(current.TotalSeconds, total.TotalSeconds);
             }
         }
-        private void Player_MediaEnded(object sender, EventArgs e)
+        private void Player_MediaEnded(object? sender, EventArgs e)
         {
-            if (_isReapeatEnabled && _currentTrack != null)
+            if (_isOnlineTrackPlaying)
             {
-                _selectedTrack = _currentTrack;
-                TracksListView.SelectedItem = _currentTrack;
-                Play();
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    OnlineTrackEnded?.Invoke();
+                });
+
                 return;
             }
-            PlayNextTrack();
+
+            NextTrack();
         }
         private void PlayNextTrack()
         {
@@ -506,29 +562,111 @@ namespace LocalMusic.Client.Views
 
             System.Windows.MessageBox.Show($"Добавлено треков: {addedCount}");
         }
-        private void LikeTrackButton_Click(object sender, RoutedEventArgs e) 
+        private void LikeTrackButton_Click(object sender, RoutedEventArgs e)
         {
-        e.Handled = true;
-            if(sender is not FrameworkElement element || element.DataContext is not Track track)
+            e.Handled = true;
+            if (sender is not FrameworkElement element || element.DataContext is not Track track)
             {
                 return;
             }
             var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
-            if(track.IsLiked)
+            if (track.IsLiked)
             {
                 track.IsLiked = false;
                 likedTrackPaths.Remove(track.FilePath);
             }
             else
             {
-                track.IsLiked=true;
-                if(!likedTrackPaths.Contains(track.FilePath))
+                track.IsLiked = true;
+                if (!likedTrackPaths.Contains(track.FilePath))
                 {
-                    likedTrackPaths.Add(track.FilePath) ;
+                    likedTrackPaths.Add(track.FilePath);
                 }
             }
             _likedTracksService.SaveLikedTrackPaths(likedTrackPaths);
             TracksListView.Items.Refresh();
         }
+        public void PlayOnlineTrack(string playbackUrl, string title, string artist, int durationMs)
+        {
+            if (string.IsNullOrWhiteSpace(playbackUrl))
+            {
+                return;
+            }
+
+            try
+            {
+                bool sameOnlineTrack =
+                    _isOnlineTrackPlaying &&
+                    _isPaused &&
+                    _currentOnlinePlaybackUrl == playbackUrl;
+
+                if (sameOnlineTrack)
+                {
+                    _player.Play();
+                    _playbackTimer.Start();
+                    _isPaused = false;
+
+                    PlaybackInfoChanged?.Invoke(
+                        $"Сейчас играет: {title}",
+                        $"Исполнитель: {artist}");
+
+                    return;
+                }
+
+                _player.Stop();
+                _player.Close();
+
+                _isOnlineTrackPlaying = true;
+                _onlineTrackDurationSeconds = durationMs > 0 ? durationMs / 1000.0 : 30;
+                _onlinePlaybackStartTime = DateTime.Now;
+
+                _currentOnlinePlaybackUrl = playbackUrl;
+                _currentOnlineTitle = title;
+                _currentOnlineArtist = artist;
+
+                _currentTrack = null;
+                _isPaused = false;
+
+                _player.Open(new Uri(playbackUrl));
+                _player.Play();
+                _playbackTimer.Start();
+
+                PlaybackInfoChanged?.Invoke(
+                    $"Сейчас играет: {title}",
+                    $"Исполнитель: {artist}");
+
+                ProgressChanged?.Invoke(0, _onlineTrackDurationSeconds);
+            }
+            catch
+            {
+            }
+        }
+        public void BeginSeek()
+        {
+            _isDraggingSlider = true;
+        }
+
+        public void EndSeek(double seconds)
+        {
+            _isDraggingSlider = false;
+
+            if (_isOnlineTrackPlaying)
+            {
+                try
+                {
+                    _player.Position = TimeSpan.FromSeconds(seconds);
+                }
+                catch
+                {
+                }
+
+                _onlinePlaybackStartTime = DateTime.Now - TimeSpan.FromSeconds(seconds);
+                ProgressChanged?.Invoke(seconds, _onlineTrackDurationSeconds);
+                return;
+            }
+
+            Seek(seconds);
+        }
+       
     }
 }

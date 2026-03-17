@@ -3,16 +3,79 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <TextBlock Text="Онлайн музыка"
+        <TextBlock Text="Онлайн"
                    FontSize="28"
-                   Margin="0,0,0,20"
                    Foreground="{StaticResource PrimaryTextBrush}"/>
 
-        <TextBlock Text="Позже здесь будет поиск и прослушивание музыки из Jamendo API."
-                   Margin="0,40,0,0"
-                   FontSize="16"
-                   Foreground="{StaticResource PrimaryTextBrush}"/>
+        <Grid Grid.Row="1"
+              Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="120"/>
+            </Grid.ColumnDefinitions>
 
+            <TextBox x:Name="SearchTextBox"
+                     Height="36"
+                     Padding="10,0"
+                     VerticalContentAlignment="Center"
+                     FontSize="14"/>
+
+            <Button Grid.Column="1"
+                    Content="Найти"
+                    Margin="10,0,0,0"
+                    Padding="10,4"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="SearchButton_Click" Cursor=""/>
+        </Grid>
+
+        <ListView x:Name="ResultsListView"
+                  Grid.Row="2"
+                  Margin="0,16,0,0"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  SelectionChanged="ResultsListView_SelectionChanged">
+
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="10"
+                            Margin="0,0,0,10"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushColor}"
+                            BorderThickness="1"
+                            CornerRadius="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
+
+                                <TextBlock Text="{Binding Artist}"
+                                           Margin="0,5,0,0"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="SoundCloud"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
     </Grid>
 </UserControl>

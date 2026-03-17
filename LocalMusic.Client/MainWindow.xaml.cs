@@ -44,6 +44,7 @@ namespace LocalMusic.Client
             _topMonthView = new TopMonthView(_libraryStateService);
             MainContentControl.Content = _libraryView;
             SetActiveSidebarButton(LibraryButton);
+            _libraryView.OnlineTrackEnded += HandleOnlineTrackEnded;
         }
 
         private void OnSelectedTrackChanged(Track? track)
@@ -84,6 +85,30 @@ namespace LocalMusic.Client
 
         private void PlayButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is OnlineView onlineView)
+            {
+                var selectedTrack = onlineView.GetSelectedTrack();
+
+                if (selectedTrack == null)
+                {
+                    System.Windows.MessageBox.Show("Сначала выберите онлайн-трек.");
+                    return;
+                }
+
+               
+
+                _libraryView.PlayOnlineTrack(
+    selectedTrack.PlaybackUrl,
+    selectedTrack.Title,
+    selectedTrack.Artist,
+    selectedTrack.DurationsMs);
+
+                CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
+                CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
+                CurrentTrackCoverImage.Source = null;
+
+                return;
+            }
             if (MainContentControl.Content is FavoritesView favoritesView)
             {
                 var selectedTrack = favoritesView.GetSelectedTracl();
@@ -124,6 +149,7 @@ namespace LocalMusic.Client
 
                 _libraryView.PlayTrack(selectedTrack);
             }
+
         }
 
         private void PauseButton_Click(object sender, RoutedEventArgs e)
@@ -136,11 +162,11 @@ namespace LocalMusic.Client
             _libraryView.Stop();
         }
 
-       
+
 
         private void ProgressSlider_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            _libraryView.Seek(ProgressSlider.Value);
+            _libraryView.EndSeek(ProgressSlider.Value);
         }
         private void LibraryButton_Click(object sender, RoutedEventArgs e)
         {
@@ -163,6 +189,7 @@ namespace LocalMusic.Client
         }
         private void ProgressSlider_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            _libraryView.BeginSeek();
         }
         private void SearchButton_Click(object sender, RoutedEventArgs e)
         {
@@ -209,6 +236,27 @@ namespace LocalMusic.Client
 
         private void PreviousTrackButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is OnlineView onlineView)
+            {
+                onlineView.SelectPreviousTrack();
+
+                var selectedTrack = onlineView.GetSelectedTrack();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayOnlineTrack(
+                        selectedTrack.PlaybackUrl,
+                        selectedTrack.Title,
+                        selectedTrack.Artist,
+                        selectedTrack.DurationsMs);
+
+                    CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
+                    CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
+                    CurrentTrackCoverImage.Source = null;
+                }
+
+                return;
+            }
+
             if (MainContentControl.Content is PlaylistDetailsView playlistView)
             {
                 playlistView.SelectPreviousTrack();
@@ -239,6 +287,27 @@ namespace LocalMusic.Client
         }
         private void NextTrackButton_Click(object sender, RoutedEventArgs e)
         {
+            if (MainContentControl.Content is OnlineView onlineView)
+            {
+                onlineView.SelectNextTrack();
+
+                var selectedTrack = onlineView.GetSelectedTrack();
+                if (selectedTrack != null)
+                {
+                    _libraryView.PlayOnlineTrack(
+                        selectedTrack.PlaybackUrl,
+                        selectedTrack.Title,
+                        selectedTrack.Artist,
+                        selectedTrack.DurationsMs);
+
+                    CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
+                    CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
+                    CurrentTrackCoverImage.Source = null;
+                }
+
+                return;
+            }
+
             if (MainContentControl.Content is PlaylistDetailsView playlistView)
             {
                 playlistView.SelectNextTrack();
@@ -334,6 +403,28 @@ namespace LocalMusic.Client
             CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
             CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
         }
+        private void HandleOnlineTrackEnded()
+        {
+            if (MainContentControl.Content is OnlineView onlineView)
+            {
+                onlineView.SelectNextTrack();
+
+                var track = onlineView.GetSelectedTrack();
+
+                if (track != null)
+                {
+                    _libraryView.PlayOnlineTrack(
+                        track.PlaybackUrl,
+                        track.Title,
+                        track.Artist,
+                        track.DurationsMs);
+
+                    CurrentTrackTitleTextBlock.Text = track.Title;
+                    CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
+                    CurrentTrackCoverImage.Source = null;
+                }
+            }
+        }
         private void OnFavoritesTrackSelected(Track? track)
         {
             if (track == null)
@@ -354,6 +445,19 @@ namespace LocalMusic.Client
             _favoritesView.RefreshFavorites();
             MainContentControl.Content = _favoritesView;
             SetActiveSidebarButton(FavoritesButton);
+        }
+        private void OnOnlineTrackSelected(OnlineTrack? track)
+        {
+            if (track == null)
+            {
+                
+                return;
+            }
+            CurrentTrackTitleTextBlock.Text= track.Title;
+          
+            CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
+            CurrentTrackCoverImage.Source = null;
+
         }
     }
     

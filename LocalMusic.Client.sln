@@ -1,11 +1,13 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36414.22 d17.14
+VisualStudioVersion = 17.14.36414.22
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LocalMusic.Client", "LocalMusic.Client\LocalMusic.Client.csproj", "{528321F9-0825-4B29-99F4-6755E492E6D0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LocalMusic.Server", "LocalMusic.Server\LocalMusic.Server.csproj", "{70329E7E-C8D2-42A1-98CF-71E7BB990064}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LocalMusic.Backend", "LocalMusic.Backend\LocalMusic.Backend.csproj", "{14417CB3-E4B0-48AE-9C1F-6D1CD9D1DF99}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -21,6 +23,10 @@ Global
 		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{70329E7E-C8D2-42A1-98CF-71E7BB990064}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14417CB3-E4B0-48AE-9C1F-6D1CD9D1DF99}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14417CB3-E4B0-48AE-9C1F-6D1CD9D1DF99}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14417CB3-E4B0-48AE-9C1F-6D1CD9D1DF99}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14417CB3-E4B0-48AE-9C1F-6D1CD9D1DF99}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
