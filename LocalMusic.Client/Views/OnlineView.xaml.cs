@@ -13,6 +13,7 @@ namespace LocalMusic.Client.Views
         private readonly OnlineMusicService _onlineMusicService = new OnlineMusicService();
 
         public event Action<OnlineTrack?>? SelectedOnlineTrackChanged;
+        public event Action<OnlineTrack>? AddToPlaylistRequested;
 
         public OnlineView()
         {
@@ -134,6 +135,13 @@ namespace LocalMusic.Client.Views
         {
             var selectedTrack = ResultsListView.SelectedItem as OnlineTrack;
             SelectedOnlineTrackChanged?.Invoke(selectedTrack);
+        }
+        private void AddToPlaylist_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is System.Windows.Controls.Button button && button.DataContext is OnlineTrack track)
+            {
+                AddToPlaylistRequested?.Invoke(track);
+            }
         }
     }
 }

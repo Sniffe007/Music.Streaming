@@ -29,12 +29,13 @@ namespace LocalMusic.Backend.Services
             }
 
             string url =
-                $"https://api.jamendo.com/v3.0/tracks/" +
-                $"?client_id={Uri.EscapeDataString(clientId)}" +
-                $"&format=json" +
-                $"&limit=20" +
-                $"&audioformat=mp31" +
-                $"&namesearch={Uri.EscapeDataString(query)}";
+     $"https://api.jamendo.com/v3.0/tracks/" +
+     $"?client_id={Uri.EscapeDataString(clientId)}" +
+     $"&format=json" +
+     $"&limit=20" +
+     $"&audioformat=mp31" +
+     $"&imagesize=300" +
+     $"&namesearch={Uri.EscapeDataString(query)}";
 
             string json = await _httpClient.GetStringAsync(url);
 
@@ -66,9 +67,18 @@ namespace LocalMusic.Backend.Services
                     ? audioProp.GetString() ?? string.Empty
                     : string.Empty;
 
-                string coverUrl = item.TryGetProperty("image", out var imageProp)
-                    ? imageProp.GetString() ?? string.Empty
-                    : string.Empty;
+                string coverUrl = string.Empty;
+
+                if (item.TryGetProperty("image", out var imageProp))
+                {
+                    coverUrl = imageProp.GetString() ?? string.Empty;
+                }
+
+                if (string.IsNullOrWhiteSpace(coverUrl) &&
+                    item.TryGetProperty("album_image", out var albumImageProp))
+                {
+                    coverUrl = albumImageProp.GetString() ?? string.Empty;
+                }
 
                 int durationSeconds = 0;
                 if (item.TryGetProperty("duration", out var durationProp))

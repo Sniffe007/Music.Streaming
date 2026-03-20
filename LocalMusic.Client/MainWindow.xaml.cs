@@ -45,6 +45,7 @@ namespace LocalMusic.Client
             MainContentControl.Content = _libraryView;
             SetActiveSidebarButton(LibraryButton);
             _libraryView.OnlineTrackEnded += HandleOnlineTrackEnded;
+            _onlineView.AddToPlaylistRequested += HandleAddOnlineTrackToPlaylist;
         }
 
         private void OnSelectedTrackChanged(Track? track)
@@ -59,7 +60,7 @@ namespace LocalMusic.Client
             CurrentTrackTitleTextBlock.Text = track.Title;
             CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
             CurrentTrackCoverImage.Source = CreateImage(track.CoverImage);
-            
+
         }
 
         private void OnPlaybackInfoChanged(string title, string artist)
@@ -95,7 +96,7 @@ namespace LocalMusic.Client
                     return;
                 }
 
-               
+
 
                 _libraryView.PlayOnlineTrack(
     selectedTrack.PlaybackUrl,
@@ -105,7 +106,7 @@ namespace LocalMusic.Client
 
                 CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
                 CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
-                CurrentTrackCoverImage.Source = null;
+                CurrentTrackCoverImage.Source = CreateOnlineImage(selectedTrack.CoverUrl);
 
                 return;
             }
@@ -161,9 +162,6 @@ namespace LocalMusic.Client
         {
             _libraryView.Stop();
         }
-
-
-
         private void ProgressSlider_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             _libraryView.EndSeek(ProgressSlider.Value);
@@ -251,7 +249,7 @@ namespace LocalMusic.Client
 
                     CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
                     CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
-                    CurrentTrackCoverImage.Source = null;
+                    CurrentTrackCoverImage.Source = CreateOnlineImage(selectedTrack.CoverUrl);
                 }
 
                 return;
@@ -302,7 +300,7 @@ namespace LocalMusic.Client
 
                     CurrentTrackTitleTextBlock.Text = selectedTrack.Title;
                     CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedTrack.Artist}";
-                    CurrentTrackCoverImage.Source = null;
+                    CurrentTrackCoverImage.Source = CreateOnlineImage(selectedTrack.CoverUrl);
                 }
 
                 return;
@@ -344,8 +342,8 @@ namespace LocalMusic.Client
             }
             _libraryView.SetVolume(e.NewValue);
         }
-        private void ShuffleButton_Click(object sender, RoutedEventArgs e) { 
-        bool isEnabled = _libraryView.ToggleShuffle();
+        private void ShuffleButton_Click(object sender, RoutedEventArgs e) {
+            bool isEnabled = _libraryView.ToggleShuffle();
             if (isEnabled) {
                 ShuffleButon.Background = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
             }
@@ -354,7 +352,7 @@ namespace LocalMusic.Client
                 ShuffleButon.Background = System.Windows.Media.Brushes.Transparent;
             }
         }
-        private void RepeatButton_Click(Object sender, RoutedEventArgs e) 
+        private void RepeatButton_Click(Object sender, RoutedEventArgs e)
         {
             bool isEnabled = _libraryView.ToggleRepeat();
             if (isEnabled) {
@@ -394,8 +392,8 @@ namespace LocalMusic.Client
         {
             if (track == null)
             {
-                CurrentTrackTitleTextBlock.Text="Сейчас ничего не играет";
-                CurrentTrackArtistTextBlock.Text="Исполнитель: —";
+                CurrentTrackTitleTextBlock.Text = "Сейчас ничего не играет";
+                CurrentTrackArtistTextBlock.Text = "Исполнитель: —";
                 CurrentTrackCoverImage.Source = null;
                 return;
             }
@@ -421,7 +419,7 @@ namespace LocalMusic.Client
 
                     CurrentTrackTitleTextBlock.Text = track.Title;
                     CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
-                    CurrentTrackCoverImage.Source = null;
+                    CurrentTrackCoverImage.Source = CreateOnlineImage(track.CoverUrl);
                 }
             }
         }
@@ -450,15 +448,90 @@ namespace LocalMusic.Client
         {
             if (track == null)
             {
-                
+
                 return;
             }
-            CurrentTrackTitleTextBlock.Text= track.Title;
-          
+            CurrentTrackTitleTextBlock.Text = track.Title;
+
             CurrentTrackArtistTextBlock.Text = $"Исполнитель: {track.Artist}";
-            CurrentTrackCoverImage.Source = null;
+            CurrentTrackCoverImage.Source = CreateOnlineImage(track.CoverUrl);
 
         }
+        private BitmapImage? CreateOnlineImage(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+            {
+                return null;
+            }
+
+            try
+            {
+                var uri = new Uri(imageUrl, UriKind.Absolute);
+
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = uri;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                image.EndInit();
+                image.Freeze();
+
+                return image;
+            }
+            catch
+            {
+
+                return null;
+            }
+        }
+        private void HandleAddOnlineTrackToPlaylist(OnlineTrack onlineTrack)
+        {
+            var playlists = _playlistService.LoadPlaylists();
+
+            if (playlists.Count == 0)
+            {
+                System.Windows.MessageBox.Show("Нет плейлистов. Сначала создайте плейлист.");
+                return;
+            }
+
+            var dialog = new PlaylistPickerDialog(playlists)
+            {
+                Owner = this
+            };
+
+            bool? result = dialog.ShowDialog();
+
+            if (result != true || dialog.SelectedPlaylist == null)
+            {
+                return;
+            }
+
+            var selectedPlaylist = dialog.SelectedPlaylist;
+
+            bool alreadyExists = selectedPlaylist.OnlineTracks.Exists(t =>
+                t.PlaybackUrl == onlineTrack.PlaybackUrl);
+
+            if (alreadyExists)
+            {
+                System.Windows.MessageBox.Show("Этот онлайн-трек уже есть в выбранном плейлисте.");
+                return;
+            }
+
+            selectedPlaylist.OnlineTracks.Add(new OnlineTrack
+            {
+                Id = onlineTrack.Id,
+                Title = onlineTrack.Title,
+                Artist = onlineTrack.Artist,
+                StreamUrl = onlineTrack.StreamUrl,
+                PlaybackUrl = onlineTrack.PlaybackUrl,
+                CoverUrl = onlineTrack.CoverUrl,
+                DurationsMs = onlineTrack.DurationsMs
+            });
+
+            _playlistService.SavePlaylists(playlists);
+
+            System.Windows.MessageBox.Show($"Трек добавлен в плейлист \"{selectedPlaylist.Name}\"");
+        }
+
     }
-    
 }

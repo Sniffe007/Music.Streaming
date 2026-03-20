@@ -44,34 +44,48 @@
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <Border Padding="10"
-                            Margin="0,0,0,10"
-                            Background="{StaticResource SurfaceBrush}"
-                            BorderBrush="{StaticResource BorderBrushColor}"
-                            BorderThickness="1"
-                            CornerRadius="10">
+            Margin="0,0,0,10"
+            Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrushColor}"
+            BorderThickness="1"
+            CornerRadius="10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel>
+                            <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Title}"
-                                           FontSize="18"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           TextTrimming="CharacterEllipsis"/>
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource PrimaryTextBrush}"
+                           TextTrimming="CharacterEllipsis"/>
 
-                                <TextBlock Text="{Binding Artist}"
-                                           Margin="0,5,0,0"
-                                           Foreground="{StaticResource SecondaryTextBrush}"
-                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Margin="0,5,0,0"
+                           Foreground="{StaticResource SecondaryTextBrush}"
+                           TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Artist}"/>
+                    <Run Text=" • Jamendo"/>
+                                </TextBlock>
                             </StackPanel>
 
                             <TextBlock Grid.Column="1"
-                                       Text="SoundCloud"
-                                       VerticalAlignment="Center"
-                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                       Margin="12,0,12,0"
+                       VerticalAlignment="Center"
+                       Foreground="{StaticResource SecondaryTextBrush}"
+                       Text="{Binding DurationMs}"/>
+
+                            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                                <Button Content="+"
+                        Width="30"
+                        Height="30"
+                        Style="{StaticResource TrackCardButtonStyle}"
+                        Click="AddToPlaylist_Click"/>
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </DataTemplate>
