@@ -81,22 +81,7 @@ namespace LocalMusic.Client.Views
             }
             else
             {
-                var tracks = _libraryService.GetTracks();
-                var stats = _trackStatsService.LoadStats();
-                foreach (var track in tracks)
-                {
-                    if (stats.ContainsKey(track.FilePath))
-                    {
-                        track.PlayCount = stats[track.FilePath];
-                    }
-                }
-                var likedTrackPaths = _likedTracksService.LoadLikedTrackPath();
-
-                foreach (var track in tracks)
-                {
-                    track.IsLiked = likedTrackPaths.Contains(track.FilePath);
-                }
-
+                var tracks = new List<Track>();
                 TracksListView.ItemsSource = tracks;
                 _libraryStateService.SetTracks(tracks);
             }
@@ -783,7 +768,9 @@ namespace LocalMusic.Client.Views
             else
             {
                 System.Windows.MessageBox.Show("Этот трек уже есть в выбранном плейлисте.");
+                
             }
         }
     }
+
 }

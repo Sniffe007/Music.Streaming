@@ -10,38 +10,7 @@ namespace LocalMusic.Client.Services
 
         public List<Track> GetTracks()
         {
-            var tracks = new List<Track>
-            {
-                new Track
-                {
-                    Id = 1,
-                    Title = "Уфф Деньги..",
-                    Artist = "MORGENSHTERN",
-                    Album = "Уфф Деньги..",
-                    DurationSeconds = 185,
-                    FilePath = @"C:\Users\User\Desktop\Music\Uff_Dengi.mp3"
-                },
-                new Track
-                {
-                    Id = 2,
-                    Title = "MLD",
-                    Artist = "ЛСП",
-                    Album = "MLD",
-                    DurationSeconds = 204,
-                    FilePath = @"C:\Users\User\Desktop\Music\MLD.mp3"
-                },
-                new Track
-                {
-                    Id = 3,
-                    Title = "Unforgiven",
-                    Artist = "Metallica",
-                    Album = "Metallica",
-                    DurationSeconds = 200,
-                    FilePath = @"C:\Users\User\Desktop\Music\Unforgiven.mp3"
-                }
-            };
-
-            return tracks;
+            return new List<Track>();
         }
 
         public List<Track> LoadTracksFromFolder(string folderPath)
