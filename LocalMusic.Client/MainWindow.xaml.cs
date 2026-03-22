@@ -126,15 +126,32 @@ namespace LocalMusic.Client
 
             if (MainContentControl.Content is PlaylistDetailsView playlistView)
             {
-                var selectedTrack = playlistView.getSelectedTrack();
+                var selectedTrack = playlistView.GetSelectedTrack();
 
-                if (selectedTrack == null)
+                if (selectedTrack != null)
                 {
-                    System.Windows.MessageBox.Show("Сначала выберите трек в плейлисте.");
+                    _libraryView.PlayTrack(selectedTrack);
                     return;
                 }
 
-                _libraryView.PlayTrack(selectedTrack);
+                var selectedOnlineTrack = playlistView.GetSelectedOnlineTrack();
+
+                if (selectedOnlineTrack != null)
+                {
+                    _libraryView.PlayOnlineTrack(
+                        selectedOnlineTrack.PlaybackUrl,
+                        selectedOnlineTrack.Title,
+                        selectedOnlineTrack.Artist,
+                        selectedOnlineTrack.DurationsMs);
+
+                    CurrentTrackTitleTextBlock.Text = selectedOnlineTrack.Title;
+                    CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedOnlineTrack.Artist}";
+                    CurrentTrackCoverImage.Source = null;
+
+                    return;
+                }
+
+                System.Windows.MessageBox.Show("Сначала выберите трек в плейлисте.");
                 return;
             }
 
@@ -259,10 +276,27 @@ namespace LocalMusic.Client
             {
                 playlistView.SelectPreviousTrack();
 
-                var selectedTrack = playlistView.getSelectedTrack();
+                var selectedTrack = playlistView.GetSelectedTrack();
                 if (selectedTrack != null)
                 {
                     _libraryView.PlayTrack(selectedTrack);
+                    return;
+                }
+
+                var selectedOnlineTrack = playlistView.GetSelectedOnlineTrack();
+                if (selectedOnlineTrack != null)
+                {
+                    _libraryView.PlayOnlineTrack(
+                        selectedOnlineTrack.PlaybackUrl,
+                        selectedOnlineTrack.Title,
+                        selectedOnlineTrack.Artist,
+                        selectedOnlineTrack.DurationsMs);
+
+                    CurrentTrackTitleTextBlock.Text = selectedOnlineTrack.Title;
+                    CurrentTrackArtistTextBlock.Text = $"Исполнитель: {selectedOnlineTrack.Artist}";
+                    CurrentTrackCoverImage.Source = null;
+
+                    return;
                 }
 
                 return;
@@ -310,7 +344,7 @@ namespace LocalMusic.Client
             {
                 playlistView.SelectNextTrack();
 
-                var selectedTrack = playlistView.getSelectedTrack();
+                var selectedTrack = playlistView.GetSelectedTrack();
                 if (selectedTrack != null)
                 {
                     _libraryView.PlayTrack(selectedTrack);

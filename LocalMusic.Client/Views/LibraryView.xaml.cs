@@ -1,13 +1,14 @@
-﻿using System;
+﻿using LocalMusic.Client.Models;
+using LocalMusic.Client.Services;
+using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
-using LocalMusic.Client.Models;
-using LocalMusic.Client.Services;
-using System.Linq;
 
 namespace LocalMusic.Client.Views
 {
@@ -667,6 +668,122 @@ namespace LocalMusic.Client.Views
 
             Seek(seconds);
         }
-       
+
+        private void TrackMenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (sender is System.Windows.Controls.Button button && button.ContextMenu != null)
+            {
+                button.ContextMenu.PlacementTarget = button;
+                button.ContextMenu.IsOpen = true;
+            }
+        }
+
+        private void AddTrackFromMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem menuItem)
+            {
+                return;
+            }
+
+            if (menuItem.Parent is not ContextMenu contextMenu)
+            {
+                return;
+            }
+
+            if (contextMenu.PlacementTarget is not System.Windows.Controls.Button button || button.DataContext is not Track track)
+            {
+                return;
+            }
+
+            AddTrackToPlaylist(track);
+        }
+
+        private void OpenTrackFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem menuItem)
+            {
+                return;
+            }
+
+            if (menuItem.Parent is not ContextMenu contextMenu)
+            {
+                return;
+            }
+
+            if (contextMenu.PlacementTarget is not System.Windows.Controls.Button button || button.DataContext is not Track track)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(track.FilePath) || !File.Exists(track.FilePath))
+            {
+                System.Windows.MessageBox.Show("Файл не найден.");
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{track.FilePath}\"",
+                UseShellExecute = true
+            });
+        }
+
+        private void CopyTrackTitle_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem menuItem)
+            {
+                return;
+            }
+
+            if (menuItem.Parent is not ContextMenu contextMenu)
+            {
+                return;
+            }
+
+            if (contextMenu.PlacementTarget is not System.Windows.Controls.Button button || button.DataContext is not Track track)
+            {
+                return;
+            }
+
+            System.Windows.Clipboard.SetText(track.Title ?? string.Empty);
+        }
+        private void AddTrackToPlaylist(Track track)
+        {
+            var playlists = _playlistService.LoadPlaylists();
+
+            if (playlists.Count == 0)
+            {
+                System.Windows.MessageBox.Show("Сначала создайте плейлист.");
+                return;
+            }
+
+            var dialog = new PlaylistPickerDialog(playlists)
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            bool? result = dialog.ShowDialog();
+
+            if (result != true || dialog.SelectedPlaylist == null)
+            {
+                return;
+            }
+
+            var selectedPlaylist = dialog.SelectedPlaylist;
+
+            if (!selectedPlaylist.TrackPaths.Contains(track.FilePath))
+            {
+                selectedPlaylist.TrackPaths.Add(track.FilePath);
+                _playlistService.SavePlaylists(playlists);
+                System.Windows.MessageBox.Show($"Трек добавлен в плейлист \"{selectedPlaylist.Name}\"");
+            }
+            else
+            {
+                System.Windows.MessageBox.Show("Этот трек уже есть в выбранном плейлисте.");
+            }
+        }
     }
 }

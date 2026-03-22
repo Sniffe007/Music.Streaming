@@ -6,9 +6,8 @@ using System.Windows.Controls;
 using LocalMusic.Client.Models;
 using LocalMusic.Client.Services;
 using System.IO;
-using System.Windows.Media.Imaging;
 using System.Windows.Media;
-
+using System.Windows.Media.Imaging;
 namespace LocalMusic.Client.Views
 {
     public partial class PlaylistDetailsView : System.Windows.Controls.UserControl
@@ -16,10 +15,10 @@ namespace LocalMusic.Client.Views
         private readonly PlaylistService _playlistService = new PlaylistService();
         private Playlist _playlist;
         private readonly List<Track> _allTracks;
-        private List<Track> _tracks;
+        private List<PlaylistTrackItem> _tracks = new();
 
-        public event Action<Track?>? SelectedTrackChanged;
         public event Action? BackRequested;
+        public event Action<Track?>? SelectedTrackChanged;
 
         public PlaylistDetailsView(Playlist playlist, List<Track> allTracks)
         {
@@ -28,33 +27,37 @@ namespace LocalMusic.Client.Views
             _playlist = playlist;
             _allTracks = allTracks;
 
-            _tracks = _allTracks
-                .Where(t => _playlist.TrackPaths.Contains(t.FilePath))
-                .ToList();
-
+            BuildTrackItems();
             RefreshView();
-            var coverSource = CreateImage(playlist.CoverImage);
-
-            if (coverSource != null)
-            {
-                PlaylistCoverImage.Source = coverSource;
-                PlaylistCoverPlaceholderText.Visibility = System.Windows.Visibility.Collapsed;
-            }
-            else
-            {
-                PlaylistCoverImage.Source = null;
-                PlaylistCoverPlaceholderText.Visibility = System.Windows.Visibility.Visible;
-            }
         }
 
-        public Track? getSelectedTrack()
+        public Track? GetSelectedTrack()
         {
-            return TracksListView.SelectedItem as Track;
+            var selectedItem = TracksListView.SelectedItem as PlaylistTrackItem;
+
+            if (selectedItem == null || selectedItem.IsOnline)
+            {
+                return null;
+            }
+
+            return _allTracks.FirstOrDefault(t => t.FilePath == selectedItem.FilePathOrUrl);
+        }
+
+        public OnlineTrack? GetSelectedOnlineTrack()
+        {
+            var selectedItem = TracksListView.SelectedItem as PlaylistTrackItem;
+
+            if (selectedItem == null || !selectedItem.IsOnline)
+            {
+                return null;
+            }
+
+            return _playlist.OnlineTracks.FirstOrDefault(t => t.PlaybackUrl == selectedItem.PlaybackUrl);
         }
 
         private void TracksListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var selectedTrack = TracksListView.SelectedItem as Track;
+            var selectedTrack = GetSelectedTrack();
             SelectedTrackChanged?.Invoke(selectedTrack);
         }
 
@@ -62,22 +65,79 @@ namespace LocalMusic.Client.Views
         {
             PlaylistNameTextBlock.Text = _playlist.Name;
             PlaylistInfoTextBlock.Text = $"Треков: {_tracks.Count}";
+
+            var coverSource = CreatePlaylistImage(_playlist.CoverImage);
+
+            if (coverSource != null)
+            {
+                PlaylistCoverImage.Source = coverSource;
+                PlaylistCoverPlaceholderText.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                PlaylistCoverImage.Source = null;
+                PlaylistCoverPlaceholderText.Visibility = Visibility.Visible;
+            }
+
             TracksListView.ItemsSource = null;
             TracksListView.ItemsSource = _tracks;
         }
 
-        private void RemoveTrackButton_Click(object sender, RoutedEventArgs e)
+        private void BuildTrackItems()
         {
-            e.Handled = true;
+            _tracks = new List<PlaylistTrackItem>();
 
-            if (sender is not FrameworkElement element || element.DataContext is not Track track)
+            var localTracks = _allTracks
+                .Where(t => _playlist.TrackPaths.Contains(t.FilePath))
+                .Select(t => new PlaylistTrackItem
+                {
+                    Title = t.Title,
+                    Artist = t.Artist,
+                    Album = t.Album,
+                    DurationSeconds = t.DurationSeconds,
+                    CoverImage = t.CoverImage,
+                    IsOnline = false,
+                    FilePathOrUrl = t.FilePath
+                });
+
+            _tracks.AddRange(localTracks);
+
+            var onlineTracks = _playlist.OnlineTracks
+                .Select(t => new PlaylistTrackItem
+                {
+                    Title = t.Title,
+                    Artist = t.Artist,
+                    Album = "Jamendo",
+                    DurationSeconds = t.DurationsMs / 1000,
+                    CoverUrl = t.CoverUrl,
+                    IsOnline = true,
+                    FilePathOrUrl = t.PlaybackUrl,
+                    PlaybackUrl = t.PlaybackUrl
+                });
+
+            _tracks.AddRange(onlineTracks);
+        }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            BackRequested?.Invoke();
+        }
+
+        private void RemoveSelectedTracksButton_Click(object sender, RoutedEventArgs e)
+        {
+            var selectedItems = TracksListView.SelectedItems
+                .OfType<PlaylistTrackItem>()
+                .ToList();
+
+            if (selectedItems.Count == 0)
             {
+                System.Windows.MessageBox.Show("Сначала выберите один или несколько треков.");
                 return;
             }
 
             var result = System.Windows.MessageBox.Show(
-                $"Удалить трек \"{track.Title}\" из плейлиста?",
-                "Удаление трека",
+                $"Удалить выбранных треков: {selectedItems.Count}?",
+                "Удаление треков",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
 
@@ -86,7 +146,23 @@ namespace LocalMusic.Client.Views
                 return;
             }
 
-            _playlist.TrackPaths.Remove(track.FilePath);
+            foreach (var item in selectedItems)
+            {
+                if (item.IsOnline)
+                {
+                    var onlineTrack = _playlist.OnlineTracks
+                        .FirstOrDefault(t => t.PlaybackUrl == item.PlaybackUrl);
+
+                    if (onlineTrack != null)
+                    {
+                        _playlist.OnlineTracks.Remove(onlineTrack);
+                    }
+                }
+                else
+                {
+                    _playlist.TrackPaths.Remove(item.FilePathOrUrl);
+                }
+            }
 
             var playlists = _playlistService.LoadPlaylists();
             var savedPlaylist = playlists.FirstOrDefault(p => p.Name == _playlist.Name);
@@ -94,134 +170,14 @@ namespace LocalMusic.Client.Views
             if (savedPlaylist != null)
             {
                 savedPlaylist.TrackPaths = new List<string>(_playlist.TrackPaths);
+                savedPlaylist.OnlineTracks = new List<OnlineTrack>(_playlist.OnlineTracks);
                 _playlistService.SavePlaylists(playlists);
             }
 
-            _tracks = _allTracks
-                .Where(t => _playlist.TrackPaths.Contains(t.FilePath))
-                .ToList();
-
+            BuildTrackItems();
             RefreshView();
         }
-        private void BackButton_Click(object sender, RoutedEventArgs e)
-        {
-            BackRequested?.Invoke();
-        }
-        public void SelectNextTrack()
-        {
-            if (_tracks.Count == 0)
-            {
-                return;
-            }
 
-            var currentTrack = TracksListView.SelectedItem as Track;
-
-            if (currentTrack == null)
-            {
-                TracksListView.SelectedItem = _tracks[0];
-                return;
-            }
-
-            int currentIndex = _tracks.FindIndex(t => t.FilePath == currentTrack.FilePath);
-
-            if (currentIndex == -1)
-            {
-                TracksListView.SelectedItem = _tracks[0];
-                return;
-            }
-
-            int nextIndex = currentIndex + 1;
-
-            if (nextIndex >= _tracks.Count)
-            {
-                nextIndex = 0;
-            }
-
-            TracksListView.SelectedItem = _tracks[nextIndex];
-        }
-
-        public void SelectPreviousTrack()
-        {
-            if (_tracks.Count == 0)
-            {
-                return;
-            }
-
-            var currentTrack = TracksListView.SelectedItem as Track;
-
-            if (currentTrack == null)
-            {
-                TracksListView.SelectedItem = _tracks[0];
-                return;
-            }
-
-            int currentIndex = _tracks.FindIndex(t => t.FilePath == currentTrack.FilePath);
-
-            if (currentIndex == -1)
-            {
-                TracksListView.SelectedItem = _tracks[0];
-                return;
-            }
-
-            int previousIndex = currentIndex - 1;
-
-            if (previousIndex < 0)
-            {
-                previousIndex = _tracks.Count - 1;
-            }
-
-            TracksListView.SelectedItem = _tracks[previousIndex];
-        }
-        private ImageSource? CreateImage(byte[]? imageData)
-        {
-            if (imageData == null || imageData.Length == 0)
-            {
-                return null;
-            }
-            using var stream = new MemoryStream(imageData);
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = stream;
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        private void RemoveSelectedTracksButton_Click(object sender, RoutedEventArgs e)
-        {
-            var selectedTracks = TracksListView.SelectedItems
-         .OfType<Track>()
-         .ToList();
-            if (selectedTracks.Count == 0) { 
-            System.Windows.MessageBox.Show(
-                "Выберите один или несколько треков для удаления."
-                );
-                return;
-            }
-            var result = System.Windows.MessageBox.Show(
-                $"Удалить {selectedTracks.Count} треков из плейлиста?",
-                "Удаление треков",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (result != MessageBoxResult.Yes) {
-                return;
-            }
-            foreach(var track in selectedTracks)
-            {
-                _playlist.TrackPaths.Remove(track.FilePath);
-            }
-            var playlists = _playlistService.LoadPlaylists();
-            var savedPlaylist = playlists.FirstOrDefault(p => p.Name == _playlist.Name);
-            if (savedPlaylist != null) 
-            {
-            savedPlaylist.TrackPaths = new List<string>(_playlist.TrackPaths);
-                _playlistService.SavePlaylists(playlists);
-            }
-           _tracks = _allTracks
-                .Where(t => _playlist.TrackPaths.Contains(t.FilePath))
-                .ToList();
-            RefreshView();
-        }
         private void AddTracksButton_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new AddTracksToPlaylistDialog(_allTracks)
@@ -253,16 +209,138 @@ namespace LocalMusic.Client.Views
             if (savedPlaylist != null)
             {
                 savedPlaylist.TrackPaths = new List<string>(_playlist.TrackPaths);
+                savedPlaylist.OnlineTracks = new List<OnlineTrack>(_playlist.OnlineTracks);
                 _playlistService.SavePlaylists(playlists);
             }
 
-            _tracks = _allTracks
-                .Where(t => _playlist.TrackPaths.Contains(t.FilePath))
-                .ToList();
-
+            BuildTrackItems();
             RefreshView();
 
             System.Windows.MessageBox.Show($"Добавлено треков: {added}");
+        }
+        public void SelectNextTrack()
+        {
+            if (_tracks.Count == 0)
+            {
+                return;
+            }
+
+            var currentItem = TracksListView.SelectedItem as PlaylistTrackItem;
+
+            if (currentItem == null)
+            {
+                TracksListView.SelectedItem = _tracks[0];
+                TracksListView.ScrollIntoView(_tracks[0]);
+                return;
+            }
+
+            int currentIndex = _tracks.FindIndex(t => t.FilePathOrUrl == currentItem.FilePathOrUrl);
+
+            if (currentIndex == -1)
+            {
+                TracksListView.SelectedItem = _tracks[0];
+                TracksListView.ScrollIntoView(_tracks[0]);
+                return;
+            }
+
+            int nextIndex = currentIndex + 1;
+
+            if (nextIndex >= _tracks.Count)
+            {
+                nextIndex = 0;
+            }
+
+            TracksListView.SelectedItem = _tracks[nextIndex];
+            TracksListView.ScrollIntoView(_tracks[nextIndex]);
+            TracksListView.UpdateLayout();
+        }
+
+        public void SelectPreviousTrack()
+        {
+            if (_tracks.Count == 0)
+            {
+                return;
+            }
+
+            var currentItem = TracksListView.SelectedItem as PlaylistTrackItem;
+
+            if (currentItem == null)
+            {
+                TracksListView.SelectedItem = _tracks[0];
+                TracksListView.ScrollIntoView(_tracks[0]);
+                return;
+            }
+
+            int currentIndex = _tracks.FindIndex(t => t.FilePathOrUrl == currentItem.FilePathOrUrl);
+
+            if (currentIndex == -1)
+            {
+                TracksListView.SelectedItem = _tracks[0];
+                TracksListView.ScrollIntoView(_tracks[0]);
+                return;
+            }
+
+            int previousIndex = currentIndex - 1;
+
+            if (previousIndex < 0)
+            {
+                previousIndex = _tracks.Count - 1;
+            }
+
+            TracksListView.SelectedItem = _tracks[previousIndex];
+            TracksListView.ScrollIntoView(_tracks[previousIndex]);
+            TracksListView.UpdateLayout();
+        }
+        private void RemoveTrackButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not FrameworkElement element || element.DataContext is not PlaylistTrackItem item)
+            {
+                return;
+            }
+
+            if (item.IsOnline)
+            {
+                var onlineTrack = _playlist.OnlineTracks.FirstOrDefault(t => t.PlaybackUrl == item.PlaybackUrl);
+                if (onlineTrack != null)
+                {
+                    _playlist.OnlineTracks.Remove(onlineTrack);
+                }
+            }
+            else
+            {
+                _playlist.TrackPaths.Remove(item.FilePathOrUrl);
+            }
+
+            var playlists = _playlistService.LoadPlaylists();
+            var savedPlaylist = playlists.FirstOrDefault(p => p.Name == _playlist.Name);
+
+            if (savedPlaylist != null)
+            {
+                savedPlaylist.TrackPaths = new List<string>(_playlist.TrackPaths);
+                savedPlaylist.OnlineTracks = new List<OnlineTrack>(_playlist.OnlineTracks);
+                _playlistService.SavePlaylists(playlists);
+            }
+
+            BuildTrackItems();
+            RefreshView();
+        }
+        private ImageSource? CreatePlaylistImage(byte[]? imageData)
+        {
+            if (imageData == null || imageData.Length == 0)
+            {
+                return null;
+            }
+
+            using var stream = new MemoryStream(imageData);
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+
+            return image;
         }
     }
 }

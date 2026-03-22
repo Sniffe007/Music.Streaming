@@ -45,12 +45,13 @@
 
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Border Padding="8"
-                            Margin="0,0,0,10"
+                    <Border Padding="12"
+                            Margin="0,0,0,12"
                             Background="{StaticResource SurfaceBrush}"
                             BorderBrush="{StaticResource BorderBrushColor}"
                             BorderThickness="1"
-                            CornerRadius="10">
+                            CornerRadius="14"
+                            SnapsToDevicePixels="True">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Background"
@@ -81,11 +82,11 @@
                                     Style="{StaticResource TrackCardButtonStyle}"
                                     Click="AddToPlaylistButton_Click"/>
 
-                            <Border Width="56"
-                                    Height="56"
-                                    CornerRadius="6"
+                            <Border Width="64"
+                                    Height="64"
+                                    CornerRadius="10"
                                     ClipToBounds="True"
-                                    Background="#EEEEEE"
+                                    Background="#E5E5E5"
                                     VerticalAlignment="Center">
                                     
                                 <Image Source="{Binding CoverImage, Converter={StaticResource ByteArrayToImageConverter}}"
@@ -93,7 +94,7 @@
                             </Border>
 
                             <StackPanel Grid.Column="1"
-                                        Margin="14,0,0,0"
+                                        Margin="1,0,0,0"
                                         VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Title}"
                                            FontSize="18"
@@ -136,8 +137,21 @@
                                 </Button>
 
                                 <Button Content="⋮"
-                                        Margin="0,0,0,0"
-                                Style="{StaticResource TrackCardButtonStyle}"/>
+                                        Margin="20,0,0,0"
+                                        Click="TrackMenuButton_Click"
+                                        Style="{StaticResource TrackCardButtonStyle}">
+                                    
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Добавить в плейлист"
+                                                      Click="AddTrackFromMenu_Click"/>
+                                            <MenuItem Header="Открыть папку"
+                                                      Click="OpenTrackFolder_Click"/>
+                                            <MenuItem Header="Скопировать название"
+                                                     Click="CopyTrackTitle_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
